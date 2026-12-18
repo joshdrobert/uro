@@ -16,6 +16,9 @@ function field([label,min,max,example],i){
 function raw(i){return $('v'+i)?.value??document.querySelector('[name=v'+i+']:checked')?.value??''}
 function set(i,v){if($('v'+i))$('v'+i).value=v;else document.querySelectorAll('[name=v'+i+']').forEach(e=>e.checked=String(v)===e.value)}
 function cross(name,[a,b,c]){
+ if(active===4&&a+b===0)return 'At least one measured volume must be above zero.'
+ if(active===5&&a>b)return 'Night volume cannot exceed the 24-hour total.'
+ if(active===7&&a>b*(c+1)+1e-8)return 'Check night volume against maximum void size and number of voids.'
  return ''
 }
 function calculate(){
@@ -44,8 +47,8 @@ function calculate(){
 }
 function show(idx,carry){
  active=idx;current=models[idx];demo=carry?.demo??false;const m=current
- picker.forEach((e,i)=>i===idx?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'))
- document.title=m.name+' · '+specialty
+ picker.forEach((e,i)=>Number(e.dataset.i)===idx?e.setAttribute('aria-current','page'):e.removeAttribute('aria-current'))
+ document.title=m.name+' · Urofold'
  $('title').textContent=m.name;$('purpose').textContent=m.purpose;$('hint').textContent=m.limit
  $('fields').innerHTML=m.fields.map(field).join('')
  $('equation').textContent=m.formula
@@ -54,11 +57,16 @@ function show(idx,carry){
  calculate()
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('work').animate([{opacity:.98,transform:'translateY(9px)'},{opacity:1,transform:'translateY(0)'}],{duration:240})
 }
+function go(i){
+ if(location.protocol==='file:'){show(i,transfer?.selected?transfer:null);return}
+ history.pushState(null,'','../'+models[i].slug+'/');route();$('title').focus()
+}
+addEventListener('popstate',()=>{transfer=null;route()})
 function route(){
- const id=Math.max(0,models.findIndex(m=>'#'+m.slug===location.hash))
+ const id=Math.max(0,models.findIndex(m=>location.pathname.split('/').includes(m.slug)))
  const carry=transfer?.id===id&&transfer?.selected?transfer:null;show(id,carry)
 }
-$('pair').onclick=()=>{if(transfer){transfer.selected=true;location.hash=models[transfer.id].slug}}
+$('pair').onclick=()=>{if(transfer){transfer.selected=true;go(transfer.id)}}
 $('example').onclick=()=>{current.fields.forEach((f,i)=>set(i,f[3]));demo=true;calculate()}
 $('clear').onclick=()=>{show(active);$('fields').querySelector('input,select')?.focus({preventScroll:true})}
 $('fields').oninput=()=>{calculate()}
@@ -87,6 +95,10 @@ function explain([a,b,c,d,e,f,g,h],r){
  const marks=n=>'<div class="marks">'+Array.from({length:n},(_,i)=>'<span class="'+(i<r?'on':'')+'">'+(i+1)+'</span>').join('')+'</div>'
  let body=''
  switch(current.name){
+ case 'Voiding efficiency':body=ring(r,'Emptied')+facts(['Starting volume',fmt(a+b)+' mL']);break
+ case 'Nocturnal polyuria index':body=ring(r,'Night share')+facts(['Daytime',fmt(b-a)+' mL']);break
+ case 'Nocturia index':body=facts(['Night volume',fmt(a)+' mL'],['Largest void',fmt(b)+' mL']);break
+ case 'Nocturnal bladder capacity index':body=facts(['Observed',fmt(c)],['Predicted',fmt(a/b-1)]);break
  case 'PSA density':body=facts(['PSA',fmt(a)+' ng/mL'],['Gland volume',fmt(b)+' mL']);break
  case 'Prostate volume':body=facts(['AP',fmt(a/10)+' cm'],['Length',fmt(b/10)+' cm'],['Width',fmt(c/10)+' cm']);break
  case 'Bladder outlet obstruction index':case 'Bladder contractility index':body=facts(['BOOI',fmt(a-2*b)],['BCI',fmt(a+5*b)]);break
@@ -96,6 +108,8 @@ function explain([a,b,c,d,e,f,g,h],r){
 
 
 function drawStudy(){
+ $('tech').textContent=notes[active];$('reading').href=extra[active]
+ if(active>=4){$('study').textContent=active===4?'Free uroflowmetry':'Frequency–volume chart';$('linkvolume').hidden=true;$('sketch').innerHTML='<svg viewBox="0 0 220 150" aria-hidden="true">'+[32,62,99,55,41,87,32,68,117].map((v,i)=>'<rect rx="5" x="'+(10+22*i)+'" y="'+(142-v)+'" width="15" height="'+v+'" fill="'+(i>5?'#18807c':'#9cbfe6')+'"/>').join('')+'</svg>';return}
  $('study').textContent=active<2?'Prostate imaging':'Male pressure–flow study'
  $('linkvolume').hidden=active!==0
  const chart=active<2?Array.from({length:12},(_,i)=>'<ellipse cx="110" cy="80" rx="'+(79-i*4.6)+'" ry="54" transform="rotate('+(i*8-18)+' 110 80)" fill="#5288eb" fill-opacity=".035" stroke="#699ee0" stroke-width="1.2"/>').join('')+
@@ -103,7 +117,7 @@ function drawStudy(){
  '<g stroke="#3b7ac8" stroke-width="3" fill="none"><path d="M10 67C47 66 36 12 95 27S157 64 210 67"/><path d="M10 142C78 142 74 98 106 98S171 142 210 142"/><path d="M106 12V150" stroke-dasharray="4 5" stroke-width="1.5"/></g><g fill="#12498e"><circle cx="106" cy="30" r="5"/><circle cx="106" cy="98" r="5"/></g>'
  $('sketch').innerHTML='<svg viewBox="0 0 220 160">'+chart+'</svg>'
 }
-$('linkvolume').onclick=()=>{location.hash=models[1].slug}
+$('linkvolume').onclick=()=>{go(1)}
 const studyShow=show
 show=function(...args){studyShow(...args);drawStudy()}
 drawStudy()
@@ -126,3 +140,21 @@ function reflectInputs(){
  }
 }
 new MutationObserver(reflectInputs).observe($('summary'),{childList:true})
+
+if($('diary')){
+ const clearDiary=()=>{for(const k of ['day','night','am'])$(k).value='';$('feedback').textContent='';$('diary').open=false}
+ for(const k of ['example','clear'])$(k).addEventListener('click',clearDiary)
+ $('diary').addEventListener('input',()=>{if(demo)show(active);current.fields.forEach((_,i)=>set(i,''));calculate();$('feedback').textContent=''})
+ $('fill').onclick=()=>{
+  const parse=k=>$(k).value.trim()?$(k).value.trim().split(/\s+/).map(v=>/^\d+(?:\.\d+)?$/.test(v)?Number(v):NaN):[]
+  const day=parse('day'),night=parse('night'),am=parse('am'),all=day.concat(night,am)
+  if(!day.length||am.length!==1||all.length>150||all.some(v=>!(v>0&&v<=5000))){
+   $('feedback').textContent='Enter daytime volumes and one morning volume. Use positive mL values separated by spaces.';return
+  }
+  const sum=a=>Number(a.reduce((s,x)=>s+x,0).toFixed(6))
+  if(demo)show(active)
+  set(0,sum(night.concat(am)));set(1,active===5?sum(all):Math.max(...all));if(active===7)set(2,night.length)
+  calculate();$('feedback').textContent=last===null?'Check the calculated totals below.':all.length+' voids • '+sum(all)+' mL in 24 hours • '+night.length+' night awakenings'
+ }
+ $('fields').addEventListener('input',clearDiary)
+}

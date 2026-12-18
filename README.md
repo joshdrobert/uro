@@ -57,3 +57,10 @@ For adult male pressure–flow studies. Use the detrusor pressure at peak flow, 
 ## Scope of verification
 
 Example arithmetic and browser behavior are software checks. Clinical performance, usability with practicing physicians and effects on patient outcomes have not been established for this implementation.
+
+## Urofold diary and voiding tools
+
+- Voiding efficiency uses 320 mL voided and 80 mL residual to give 80%. [Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6322755/)
+- In the diary helper enter daytime voids of 300 400 350 330 300, night voids of 200 220 and a morning void of 300 mL. This yields 2400 mL total, 720 mL nocturnal volume, two awakenings and a 400 mL maximum. The nocturnal polyuria index is 30%, the nocturia index is 1.8 and the nocturnal bladder capacity index is 1.2. [Diary equations](https://pmc.ncbi.nlm.nih.gov/articles/PMC9328849/)
+
+Enter volumes only. Diary entries are discarded on reset. Tests use synthetic examples.

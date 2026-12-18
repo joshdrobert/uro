@@ -64,3 +64,14 @@ Example arithmetic and browser behavior are software checks. Clinical performanc
 - In the diary helper enter daytime voids of 300 400 350 330 300, night voids of 200 220 and a morning void of 300 mL. This yields 2400 mL total, 720 mL nocturnal volume, two awakenings and a 400 mL maximum. The nocturnal polyuria index is 30%, the nocturia index is 1.8 and the nocturnal bladder capacity index is 1.2. [Diary equations](https://pmc.ncbi.nlm.nih.gov/articles/PMC9328849/)
 
 Enter volumes only. Diary entries are discarded on reset. Tests use synthetic examples.
+
+## Additional tools
+
+- [Percent free PSA](free-psa/) · 100 × free PSA ÷ total PSA · [Method](https://jamanetwork.com/journals/jama/fullarticle/187545)
+- [PSA doubling time](psa-doubling/) · ln(2) ÷ slope of ln(PSA) on elapsed months · [Method](https://pmc.ncbi.nlm.nih.gov/articles/PMC2667701/)
+- [Stone volume](stone-volume/) · π × length × width × depth ÷ 6 · [Method](https://pmc.ncbi.nlm.nih.gov/articles/PMC8113220/)
+- [Urate fractional excretion](urate/) · 100 × urine urate × serum creatinine ÷ (serum urate × urine creatinine) · [Method](https://pmc.ncbi.nlm.nih.gov/articles/PMC4841844/)
+- [Testis volume](lambert/) · 0.71 × length × width × height ÷ 1000 · [Method](https://pmc.ncbi.nlm.nih.gov/articles/PMC5332232/)
+- [Volume asymmetry](asymmetry/) · 100 × |right − left| ÷ larger volume · [Method](https://pmc.ncbi.nlm.nih.gov/articles/PMC6568151/)
+- [Total motile sperm count](motile-count/) · Volume × concentration × total motility ÷ 100 · [Method](https://pmc.ncbi.nlm.nih.gov/articles/PMC9302705/)
+- [R.E.N.A.L. nephrometry](renal-score/) · Size + exophytic score + nearness score + polar location · [Method](https://pubmed.ncbi.nlm.nih.gov/19616235/)

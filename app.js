@@ -3,11 +3,16 @@ const $=id=>document.getElementById(id)
 const picker=[...document.querySelectorAll('.picker a')]
 let current, last, demo=false, transfer,active,version=0
 const rounds=(n,d=3)=>n===0?'0':Math.abs(n)<.001?Number(n.toPrecision(3)).toString():Number(n.toFixed(d)).toString()
-const choices=(name,i)=>name==='CHA₂DS₂-VA'&&i===2?['Under 65','65–74','75 or older']:name==='Duke treadmill score'&&i===2?['None','Nonlimiting','Exercise-limiting']:null
+function trend(a,b,c,d,e){
+ const t=[0,d,d+e],mean=(2*d+e)/3
+ return [a,b,c].reduce((s,v,i)=>s+(t[i]-mean)*Math.log(v),0)/t.reduce((s,x)=>s+(x-mean)**2,0)
+}
+function renal(a,b,c,d){return [a<=4?1:a<7?2:3,b>=50?1:b>0?2:3,c>=7?1:c>4?2:3,d+1]}
+const choices=(name,i)=>active===15&&i===3?['Entirely beyond a polar line','Crosses a polar line only','Over half across, crosses axial midline or entirely between lines']:active===15&&i===4?['Anterior','Posterior','Indeterminate']:name==='CHA₂DS₂-VA'&&i===2?['Under 65','65–74','75 or older']:name==='Duke treadmill score'&&i===2?['None','Nonlimiting','Exercise-limiting']:null
 function field([label,min,max,example],i){
  const k='v'+i,opt=choices(current.name,i)
  const unit=label.match(/ \(([^()]+)\)$/)?.[1]||''
- const title=opt?(current.name==='CHA₂DS₂-VA'?'Age (years)':'Angina during exercise'):label.replace(/ \([^()]+\)$/,'')
+ const title=label.replace(/ \([^()]+\)$/,'')
  if(unit==='yes/no')return '<div class="field" role="group" aria-labelledby="label'+i+'"><span id="label'+i+'">'+title+'</span><div class="switch">'+['No','Yes'].map((x,j)=>'<label><input type="radio" name="'+k+'" value="'+j+'">'+x+'</label>').join('')+'</div></div>'
  if(opt)return '<label class="field">'+title+'<span class="control"><select id="'+k+'"><option value="">Choose</option>'+opt.map((x,j)=>'<option value="'+j+'">'+x+'</option>').join('')+'</select></span></label>'
  const integer=unit==='integer'
@@ -15,13 +20,23 @@ function field([label,min,max,example],i){
 }
 function raw(i){return $('v'+i)?.value??document.querySelector('[name=v'+i+']:checked')?.value??''}
 function set(i,v){if($('v'+i))$('v'+i).value=v;else document.querySelectorAll('[name=v'+i+']').forEach(e=>e.checked=String(v)===e.value)}
-function cross(name,[a,b,c]){
+function cross(name,[a,b,c,d,e]){
+ if(active===8&&a>b)return 'Free PSA exceeds total PSA. Check both concentrations.'
+ if(active===9&&(!(a<b&&b<c)||d+e<3||d+e>12))return 'Use a rising series spanning 3 to 12 months.'
+
  if(active===4&&a+b===0)return 'At least one measured volume must be above zero.'
  if(active===5&&a>b)return 'Night volume cannot exceed the 24-hour total.'
  if(active===7&&a>b*(c+1)+1e-8)return 'Check night volume against maximum void size and number of voids.'
  return ''
 }
 function calculate(){
+ for(const el of document.querySelectorAll('#fields select')){
+  const label=el.closest('label')
+  let text=label.querySelector('small')
+  if(!text){text=document.createElement('small');label.append(text)}
+  text.textContent=el.value===''?'':el.selectedOptions[0].textContent
+ }
+
  version++;$('fields').inert=demo;if($('quick'))$('quick').inert=demo;$('breakdown').replaceChildren();$('mode').hidden=!demo;$('clear').textContent=demo?'Start blank':'Clear';last=null;transfer=null;$('copy').disabled=true;$('copy').textContent='Copy result';$('pair').hidden=true;$('value').textContent='';$('summary').textContent=''
  const nums=[];let error='',missing=0
  current.fields.forEach(([label,min,max],i)=>{
@@ -37,7 +52,7 @@ function calculate(){
  if(error||missing){$('summary').textContent=error||('Complete '+missing+' more '+(missing===1?'field':'fields')+' to calculate.');return}
  const result=functions[active](...nums)
  if(!Number.isFinite(result)){$('summary').textContent='Check the values and units.';return}
- explain(nums,result);last=rounds(result)+' '+current.unit
+ explain(nums,result);last=rounds(result)+' '+current.unit+(active===15?' · '+result+['a','p','x'][nums[4]]+(nums[5]?'h':''):'')
  $('value').textContent=rounds(result);$('summary').textContent=' '+current.unit
  $('copy').disabled=false
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('value').animate([{opacity:.6,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:180})
@@ -94,6 +109,14 @@ function explain([a,b,c,d,e,f,g,h],r){
  }
  const marks=n=>'<div class="marks">'+Array.from({length:n},(_,i)=>'<span class="'+(i<r?'on':'')+'">'+(i+1)+'</span>').join('')+'</div>'
  let body=''
+ if(active===8)body=ring(r,'Free')
+ if(active===9)body=facts(['Fit slope',fmt(trend(a,b,c,d,e))+' / month'],['Duration',fmt(d+e)+' months'])
+ if(active===10)body=facts(['Equivalent volume',rounds(r/1000,5)+' mL'])
+ if(active===11)body=facts(['Urate U/P',fmt(a/c)],['Creatinine U/P',fmt(d/b)])
+ if(active===12)body=facts(['Coefficient','0.71'],['Measured axes',[a,b,c].join(' × ')+' mm'])
+ if(active===13)body=facts(['Difference',fmt(abs(a-b))+' mL'],['Smaller side',a===b?'Equal':a<b?'Right':'Left'])
+ if(active===14)body=facts(['Total',fmt(a*b)+' million'],['Motile fraction',fmt(c)+'%'])
+ if(active===15)body=facts(['R + E + N + L',renal(a,b,c,d).join(' + ')],['With descriptors',r+['a','p','x'][e]+(f?'h':'')])
  switch(current.name){
  case 'Voiding efficiency':body=ring(r,'Emptied')+facts(['Starting volume',fmt(a+b)+' mL']);break
  case 'Nocturnal polyuria index':body=ring(r,'Night share')+facts(['Daytime',fmt(b-a)+' mL']);break
@@ -109,6 +132,11 @@ function explain([a,b,c,d,e,f,g,h],r){
 
 function drawStudy(){
  $('tech').textContent=notes[active];$('reading').href=extra[active]
+ if(active>=8){
+ $('study').textContent=active<=9?'PSA laboratory':active===15||active<12?'Upper tract':'Andrology'
+ $('linkvolume').hidden=true
+ const path=active<=9?'M15 116H205M30 124V16M32 101L104 83L180 30M31 98v6m73-24v6m76-59v6':active===15||active<12?'M149 24C84 -10 35 40 59 99S133 149 138 117S98 85 130 68S182 39 149 24ZM49 38H179M49 105H179':'M93 80a32 49 20 1 1 0 -1M182 80a32 49 -20 1 1 0 -1'
+ $('sketch').innerHTML='<svg viewBox="0 0 220 150"><path d="'+path+'" fill="none" stroke="#15697a" stroke-width="4" stroke-linecap="round"/></svg>';return}
  if(active>=4){$('study').textContent=active===4?'Free uroflowmetry':'Frequency–volume chart';$('linkvolume').hidden=true;$('sketch').innerHTML='<svg viewBox="0 0 220 150" aria-hidden="true">'+[32,62,99,55,41,87,32,68,117].map((v,i)=>'<rect rx="5" x="'+(10+22*i)+'" y="'+(142-v)+'" width="15" height="'+v+'" fill="'+(i>5?'#18807c':'#9cbfe6')+'"/>').join('')+'</svg>';return}
  $('study').textContent=active<2?'Prostate imaging':'Male pressure–flow study'
  $('linkvolume').hidden=active!==0

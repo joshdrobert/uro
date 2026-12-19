@@ -87,7 +87,7 @@ $('clear').onclick=()=>{show(active);$('fields').querySelector('input,select')?.
 $('fields').oninput=()=>{calculate()}
 $('copy').onclick=async()=>{
  if(last===null)return
- const v=version,text=(demo?'Example · ':'')+current.name+' — '+last+'\n'+current.fields.map(([l],i)=>l+' '+(l.includes('yes/no')?(raw(i)==='1'?'Yes':'No'):$('v'+i)?.selectedOptions?.[0]?.textContent??raw(i))).join(' · ')+'\n'+current.url
+ const v=version,text=diaryText||(demo?'Example · ':'')+current.name+' — '+last+'\n'+current.fields.map(([l],i)=>l+' '+(l.includes('yes/no')?(raw(i)==='1'?'Yes':'No'):$('v'+i)?.selectedOptions?.[0]?.textContent??raw(i))).join(' · ')+'\n'+current.url
  try{await navigator.clipboard.writeText(text);if(v===version)$('copy').textContent='Copied'}catch{if(v===version){const range=document.createRange();range.selectNodeContents($('readout'));getSelection().removeAllRanges();getSelection().addRange(range);$('copy').textContent='Select and copy'}}
 }
 addEventListener('hashchange',()=>{route();$('title').focus({preventScroll:true});if(innerWidth<761)$('work').scrollIntoView({block:'start'})})
@@ -169,20 +169,43 @@ function reflectInputs(){
 }
 new MutationObserver(reflectInputs).observe($('summary'),{childList:true})
 
+let diaryText=''
 if($('diary')){
- const clearDiary=()=>{for(const k of ['day','night','am'])$(k).value='';$('feedback').textContent='';$('diary').open=false}
+ const panel=document.createElement('section')
+ panel.className='diary-report'
+ panel.setAttribute('aria-live','polite')
+ $('diary').after(panel)
+ const resetReport=()=>{panel.replaceChildren();panel.hidden=true;diaryText=''}
+ resetReport()
+ const clearDiary=()=>{resetReport();for(const k of ['day','night','am'])$(k).value='';$('feedback').textContent='';$('diary').open=false}
  for(const k of ['example','clear'])$(k).addEventListener('click',clearDiary)
- $('diary').addEventListener('input',()=>{if(demo)show(active);current.fields.forEach((_,i)=>set(i,''));calculate();$('feedback').textContent=''})
+ $('diary').addEventListener('input',()=>{resetReport();if(demo)show(active);current.fields.forEach((_,i)=>set(i,''));calculate();$('feedback').textContent=''})
  $('fill').onclick=()=>{
+  resetReport()
   const parse=k=>$(k).value.trim()?$(k).value.trim().split(/\s+/).map(v=>/^\d+(?:\.\d+)?$/.test(v)?Number(v):NaN):[]
   const day=parse('day'),night=parse('night'),am=parse('am'),all=day.concat(night,am)
-  if(!day.length||am.length!==1||all.length>150||all.some(v=>!(v>0&&v<=5000))){
-   $('feedback').textContent='Enter daytime volumes and one morning volume. Use positive mL values separated by spaces.';return
+  if(night.length>60||!day.length||am.length!==1||all.length>150||all.some(v=>!(v>0&&v<=5000))){
+   $('feedback').textContent='Enter up to 60 night voids. Enter daytime volumes and one morning volume. Use positive mL values separated by spaces.';return
   }
   const sum=a=>Number(a.reduce((s,x)=>s+x,0).toFixed(6))
+  const total=sum(all),nuv=sum(night.concat(am)),peak=Math.max(...all)
+  if(total>20000||nuv>15000||nuv<1||peak<1){$('feedback').textContent='Check volumes in mL. Night total must be 1–15,000 mL, day and night together at most 20,000 mL.';return}
   if(demo)show(active)
   set(0,sum(night.concat(am)));set(1,active===5?sum(all):Math.max(...all));if(active===7)set(2,night.length)
   calculate();$('feedback').textContent=last===null?'Check the calculated totals below.':all.length+' voids • '+sum(all)+' mL in 24 hours • '+night.length+' night awakenings'
+  if(last===null)return
+  const rows=[['Night share',rounds(functions[5](nuv,total))+'%'],['Nocturia index',rounds(functions[6](nuv,peak))+' ×'],['Capacity index',rounds(functions[7](nuv,peak,night.length))]]
+  const heading=document.createElement('h3')
+  heading.textContent='24-hour diary'
+  panel.append(heading)
+  for(const [label,value] of rows){
+   const line=document.createElement('div'),num=document.createElement('strong')
+   num.textContent=value;line.append(label,num);panel.append(line)
+  }
+  const note=document.createElement('p')
+  note.textContent=nuv+' mL overnight including '+am[0]+' mL on waking · '+peak+' mL largest void · '+night.length+' night voids'
+  panel.append(note);panel.hidden=false
+  diaryText='24-hour diary · '+total+' mL total\n'+note.textContent+'\n'+rows.map(r=>r.join(' ')).join(' · ')+'\n'+current.url
  }
  $('fields').addEventListener('input',clearDiary)
 }

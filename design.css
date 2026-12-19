@@ -22,3 +22,5 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid cur
 #fields{flex-wrap:wrap;gap:16px}.field{min-width:0;flex:1 1 190px}#fields .field select{max-width:100%;min-width:0}.picker{padding-top:20px;height:calc(100vh - 78px);overflow:auto}.picker .group{margin-bottom:18px}.group a{padding-block:7px}.group h3{margin:8px 0}.field:has(select){flex-basis:100%}#fields select{white-space:normal;height:auto;min-height:48px}.brand a{min-height:44px}.output{overflow-wrap:anywhere}
 
 .control select{width:100%;min-width:0}.field small{display:block;font-size:14px;font-weight:400;white-space:normal;overflow-wrap:anywhere}
+
+.diary-report{margin:12px 0 22px;padding:18px;border-radius:15px;background:#edf6f5;color:#123e48}.diary-report h3{margin:0 0 10px}.diary-report div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid #c2deda;padding:10px 0;font-size:16px;font-variant-numeric:tabular-nums}.diary-report p{margin:6px 0 0;line-height:1.55;font-size:15px}
